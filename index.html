@@ -1,0 +1,332 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Video a MP3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Convertidor profesional de video a MP3. Eliges videos, recortas sobre la forma de onda, ajustas volumen, graves, agudos, fundidos y velocidad, agregas título y artista y guardas el MP3. Todo se procesa en tu dispositivo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* una columna: elegir, onda con recorte, ajustes en bloques, exportar */
+:root{--bg:#f1f4f8;--card:#fff;--fg:#131a2a;--mut:#596277;--line:#cdd5e2;--acc:#3d46d8;--on:#fff;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1320;--card:#181e30;--fg:#eef1f8;--mut:#a2abc2;--line:#2e3752;--acc:#8d95ff;--on:#0f1320;--err:#ff9a90;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1320;--card:#181e30;--fg:#eef1f8;--mut:#a2abc2;--line:#2e3752;--acc:#8d95ff;--on:#0f1320;--err:#ff9a90;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font:700 2rem/1.1 "Space Grotesk",system-ui,sans-serif;margin:0}
+h2{font:700 1.05rem "Space Grotesk",system-ui,sans-serif;margin:0}
+p{margin:0;color:var(--mut)}
+.pick{display:block;position:relative;border:2px dashed var(--acc);border-radius:14px;padding:24px 16px;text-align:center;background:var(--card);font-weight:600}
+.pick input{position:absolute;inset:0;opacity:0;width:100%}
+.pick:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+section,li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+canvas{width:100%;height:110px;touch-action:none;display:block}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select,input[type=text]{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box}
+label{display:block;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:center}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+output{font-variant-numeric:tabular-nums;font-weight:600}
+button{font:600 1rem Inter,system-ui,sans-serif;padding:12px;border:1px solid var(--acc);border-radius:10px;background:var(--acc);color:var(--on);cursor:pointer}
+button.alt{background:transparent;color:var(--acc)}
+button:disabled{opacity:.5}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.name{font-weight:600;overflow-wrap:anywhere}
+audio{width:100%}
+.err{color:var(--err)}
+</style>
+<main>
+  <h1>Video a MP3</h1>
+  <p>Recorta, mejora y exporta el audio. Todo se procesa en tu dispositivo.</p>
+  <label class="pick">Elegir videos o audios
+    <input id="file" type="file" accept="video/*,audio/*" multiple>
+  </label>
+  <p id="msg" aria-live="polite"></p>
+  <div id="editor" hidden style="display:flex;flex-direction:column;gap:16px">
+    <section>
+      <label>Archivo<select id="sel"></select></label>
+      <canvas id="wave" aria-label="Forma de onda. Arrastra para mover el inicio o el final"></canvas>
+      <div class="two">
+        <label>Inicio <output id="oa"></output><input type="range" id="a" min="0" step="0.1"></label>
+        <label>Final <output id="ob"></output><input type="range" id="b" min="0" step="0.1"></label>
+      </div>
+      <button class="alt" id="play">Escuchar recorte</button>
+    </section>
+    <section>
+      <h2>Sonido</h2>
+      <label class="check"><input type="checkbox" id="norm" checked>Normalizar volumen</label>
+      <label>Volumen <output id="o_vol"></output><input type="range" id="vol" min="0" max="200" value="100"></label>
+      <label>Graves <output id="o_bass"></output><input type="range" id="bass" min="-12" max="12" value="0"></label>
+      <label>Agudos <output id="o_treb"></output><input type="range" id="treb" min="-12" max="12" value="0"></label>
+      <label>Velocidad (también cambia el tono) <output id="o_spd"></output><input type="range" id="spd" min="0.5" max="2" step="0.05" value="1"></label>
+      <div class="two">
+        <label>Entrada suave <output id="o_fi"></output><input type="range" id="fi" min="0" max="10" step="0.5" value="0"></label>
+        <label>Salida suave <output id="o_fo"></output><input type="range" id="fo" min="0" max="10" step="0.5" value="0"></label>
+      </div>
+      <button class="alt" id="reset">Restablecer sonido</button>
+    </section>
+    <section>
+      <h2>Exportar</h2>
+      <label>Nombre del archivo<input type="text" id="fname"></label>
+      <div class="two">
+        <label>Título<input type="text" id="title"></label>
+        <label>Artista<input type="text" id="artist"></label>
+      </div>
+      <div class="two">
+        <label>Calidad<select id="kbps"><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select></label>
+        <label>Canales<select id="ch"><option value="2">Estéreo</option><option value="1">Mono</option></select></label>
+      </div>
+      <button id="go">Crear MP3</button>
+      <button class="alt" id="all">Convertir todos</button>
+    </section>
+  </div>
+  <ul id="list" aria-live="polite"></ul>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const dlReady = window.claude?.use ? window.claude.use("downloads") : Promise.resolve(null);
+const RATE = 44100;
+let files = [], audio = null, peaks = [], A = 0, B = 0, src = null, playCtx = null, busy = false;
+
+const base = n => n.replace(/\.[^.]+$/, "");
+const time = s => Math.floor(s / 60) + ":" + (s % 60).toFixed(1).padStart(4, "0");
+const wait = () => new Promise(r => setTimeout(r));
+function el(tag, cls, text) { const n = document.createElement(tag); n.className = cls; n.textContent = text || ""; return n; }
+function say(t, bad) { $("msg").textContent = t; $("msg").className = bad ? "err" : ""; }
+function lock(v) { busy = v; for (const id of ["go", "all", "sel", "file", "play"]) $(id).disabled = v; }
+
+async function decode(file) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
+  try { return await ctx.decodeAudioData(await file.arrayBuffer()); } finally { ctx.close(); }
+}
+
+async function load(i) {
+  stop(); lock(true); audio = null; $("editor").hidden = true;
+  say("Leyendo el audio…");
+  const f = files[i];
+  try {
+    audio = await decode(f);
+    A = 0; B = audio.duration;
+    for (const id of ["a", "b"]) $(id).max = audio.duration;
+    $("fname").value = $("title").value = base(f.name);
+    const d = audio.getChannelData(0), n = 300, size = Math.max(1, Math.floor(d.length / n));
+    peaks = [];
+    for (let p = 0; p < n; p++) {
+      let m = 0;
+      for (let j = p * size; j < Math.min(d.length, (p + 1) * size); j += 8) m = Math.max(m, Math.abs(d[j]));
+      peaks.push(m);
+    }
+    say("");
+  } catch (e) {
+    say("No pude leer el audio de " + f.name + ". Puede no tener sonido, ser un formato no compatible o pesar demasiado.", true);
+  }
+  lock(false);
+  $("editor").hidden = false;
+  if (!audio) { $("go").disabled = $("play").disabled = true; }
+  trim();
+}
+
+$("file").addEventListener("change", e => {
+  if (!e.target.files.length) return;
+  files = [...e.target.files];
+  $("sel").replaceChildren(...files.map((f, i) => { const o = el("option", "", f.name); o.value = i; return o; }));
+  e.target.value = "";
+  load(0);
+});
+$("sel").addEventListener("change", () => load(Number($("sel").value)));
+
+function draw() {
+  const c = $("wave"), w = c.clientWidth, h = c.clientHeight;
+  if (!w) return;
+  c.width = w; c.height = h;
+  const g = c.getContext("2d"), css = getComputedStyle(document.documentElement);
+  if (!audio) return;
+  const x1 = A / audio.duration * w, x2 = B / audio.duration * w, max = Math.max(...peaks, 0.01);
+  for (let i = 0; i < peaks.length; i++) {
+    const x = i / peaks.length * w, bar = Math.max(2, peaks[i] / max * (h - 6));
+    g.fillStyle = css.getPropertyValue(x >= x1 && x <= x2 ? "--acc" : "--line");
+    g.fillRect(x, (h - bar) / 2, Math.max(1, w / peaks.length - 0.5), bar);
+  }
+  g.fillStyle = css.getPropertyValue("--fg");
+  g.fillRect(x1, 0, 3, h); g.fillRect(Math.max(0, x2 - 3), 0, 3, h);
+}
+
+function trim() {
+  $("a").value = A; $("b").value = B;
+  $("oa").textContent = time(A); $("ob").textContent = time(B);
+  draw();
+}
+const setA = v => { A = Math.max(0, Math.min(v, B - 0.2)); trim(); };
+const setB = v => { B = Math.min(audio.duration, Math.max(v, A + 0.2)); trim(); };
+$("a").addEventListener("input", e => audio && setA(Number(e.target.value)));
+$("b").addEventListener("input", e => audio && setB(Number(e.target.value)));
+
+let drag = null;
+function point(e) {
+  const r = $("wave").getBoundingClientRect();
+  return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
+}
+$("wave").addEventListener("pointerdown", e => {
+  if (!audio || busy) return;
+  const t = point(e);
+  drag = Math.abs(t - A) < Math.abs(t - B) ? setA : setB;
+  $("wave").setPointerCapture(e.pointerId); drag(t);
+});
+$("wave").addEventListener("pointermove", e => drag && drag(point(e)));
+$("wave").addEventListener("pointerup", () => drag = null);
+$("wave").addEventListener("pointercancel", () => drag = null);
+window.addEventListener("resize", draw);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+function stop() {
+  if (src) { src.onended = null; src.stop(); src = null; }
+  $("play").textContent = "Escuchar recorte";
+}
+$("play").addEventListener("click", () => {
+  if (src) return stop();
+  if (!audio) return;
+  playCtx = playCtx || new (window.AudioContext || window.webkitAudioContext)();
+  playCtx.resume();
+  src = playCtx.createBufferSource();
+  src.buffer = audio; src.connect(playCtx.destination);
+  src.onended = stop;
+  src.start(0, A, B - A);
+  $("play").textContent = "Detener";
+});
+
+const labels = { vol: v => v + "%", bass: v => v + " dB", treb: v => v + " dB", spd: v => v + "x", fi: v => v + " s", fo: v => v + " s" };
+function sync() { for (const id in labels) $("o_" + id).textContent = labels[id]($(id).value); }
+for (const id in labels) $(id).addEventListener("input", sync);
+$("reset").addEventListener("click", () => {
+  for (const id in labels) $(id).value = $(id).defaultValue;
+  $("norm").checked = true; sync();
+});
+sync();
+
+function settings() {
+  const s = { norm: $("norm").checked, kbps: Number($("kbps").value), ch: Number($("ch").value), artist: $("artist").value.trim() };
+  for (const id in labels) s[id] = Number($(id).value);
+  return s;
+}
+
+async function process(buf, from, to, s) {
+  const ch = Math.min(s.ch, buf.numberOfChannels);
+  const len = Math.max(1, Math.floor((to - from) / s.spd * RATE));
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const off = new Off(ch, len, RATE);
+  const node = off.createBufferSource();
+  node.buffer = buf; node.playbackRate.value = s.spd;
+  const low = off.createBiquadFilter(); low.type = "lowshelf"; low.frequency.value = 200; low.gain.value = s.bass;
+  const high = off.createBiquadFilter(); high.type = "highshelf"; high.frequency.value = 3500; high.gain.value = s.treb;
+  node.connect(low).connect(high).connect(off.destination);
+  node.start(0, from, to - from);
+  const out = await off.startRendering();
+  const data = [];
+  for (let c = 0; c < ch; c++) data.push(out.getChannelData(c));
+  let scale = s.vol / 100;
+  if (s.norm) {
+    let peak = 0;
+    for (const d of data) for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i]));
+    if (peak > 0) scale *= 0.89 / peak;
+  }
+  const fi = s.fi * RATE, fo = s.fo * RATE;
+  for (const d of data) for (let i = 0; i < d.length; i++) {
+    let g = scale;
+    if (i < fi) g *= i / fi;
+    if (d.length - i < fo) g *= (d.length - i) / fo;
+    d[i] = Math.max(-1, Math.min(1, d[i] * g));
+  }
+  return data;
+}
+
+function id3(title, artist) {
+  const frame = (id, text) => {
+    if (!text) return [];
+    const body = [1, 0xff, 0xfe];
+    for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); body.push(c & 255, c >> 8); }
+    const n = body.length;
+    return [...id].map(c => c.charCodeAt(0)).concat([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255, 0, 0], body);
+  };
+  const frames = frame("TIT2", title).concat(frame("TPE1", artist));
+  if (!frames.length) return new Uint8Array(0);
+  const n = frames.length;
+  return new Uint8Array([73, 68, 51, 3, 0, 0, (n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127].concat(frames));
+}
+
+async function encode(data, kbps, tag, status) {
+  const enc = new lamejs.Mp3Encoder(data.length, RATE, kbps), parts = [tag];
+  const int = d => { const o = new Int16Array(d.length); for (let i = 0; i < d.length; i++) o[i] = d[i] * 32767; return o; };
+  const total = data[0].length;
+  for (let i = 0, n = 0; i < total; i += 1152, n++) {
+    const block = data.map(d => int(d.subarray(i, i + 1152)));
+    const out = enc.encodeBuffer(...block);
+    if (out.length) parts.push(new Uint8Array(out));
+    if (n % 100 === 0) { status.textContent = "Convirtiendo " + Math.round(i / total * 100) + "%"; await wait(); }
+  }
+  const last = enc.flush();
+  if (last.length) parts.push(new Uint8Array(last));
+  return new Blob(parts, { type: "audio/mpeg" });
+}
+
+async function make(buf, from, to, s, name, title) {
+  const li = el("li"), status = el("p", "", "Aplicando efectos…");
+  li.append(el("div", "name", name + ".mp3"), status);
+  $("list").prepend(li);
+  try {
+    if (!window.lamejs) throw new Error("lib");
+    const data = await process(buf, from, to, s);
+    const blob = await encode(data, s.kbps, id3(title, s.artist), status);
+    status.textContent = "Listo · " + time(data[0].length / RATE) + " · " + (blob.size / 1048576).toFixed(1) + " MB";
+    const player = el("audio"); player.controls = true; player.src = URL.createObjectURL(blob);
+    li.append(player);
+    save(li, blob, name + ".mp3");
+  } catch (e) {
+    status.className = "err";
+    status.textContent = e.message === "lib" ? "No cargó el convertidor. Revisa tu internet y vuelve a abrir la página."
+      : "No se pudo convertir. Prueba con un recorte más corto.";
+  }
+}
+
+async function save(li, blob, filename) {
+  const downloads = await dlReady;
+  if (!downloads) return li.append(el("p", "err", "Aquí no se puede guardar. Abre esta página en el navegador con tu sesión de Claude."));
+  const btn = el("button", "", "Guardar MP3"), note = el("p");
+  btn.addEventListener("click", async () => {
+    try { await downloads.save({ filename, data: blob }); note.textContent = "Guardado."; }
+    catch (e) {
+      note.textContent = e.code === "declined" ? "No se guardó."
+        : e.code === "host_unavailable" ? "Esta app no puede guardar archivos. Abre la página en el navegador."
+        : "No se pudo guardar. Intenta otra vez.";
+    }
+  });
+  li.append(btn, note);
+}
+
+const clean = n => n.replace(/[\\/:*?"<>|]/g, " ").trim() || "audio";
+
+$("go").addEventListener("click", async () => {
+  if (!audio) return;
+  stop(); lock(true);
+  await make(audio, A, B, settings(), clean($("fname").value), $("title").value.trim());
+  lock(false);
+});
+
+$("all").addEventListener("click", async () => {
+  stop(); lock(true);
+  const s = settings();
+  for (const f of files) {
+    say("Convirtiendo " + f.name + "…");
+    try {
+      const buf = await decode(f);
+      await make(buf, 0, buf.duration, s, clean(base(f.name)), base(f.name));
+    } catch (e) {
+      const li = el("li"); li.append(el("p", "err", "No pude leer " + f.name)); $("list").prepend(li);
+    }
+  }
+  say("Terminé. Convertir todos usa el audio completo, sin recorte.");
+  lock(false);
+  if (!audio) $("go").disabled = $("play").disabled = true;
+});
+</script>
+
+</body></html>
